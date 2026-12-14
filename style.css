@@ -85,7 +85,11 @@ h2 { font-size: 24px; line-height: 1.1; letter-spacing: -.035em; }
 .turn-card { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 17px 19px; border-radius: 10px; color: #f8faef; background: #234b3e; }
 .turn-copy { flex: 1 1 195px; min-width: 0; }
 .turn-copy h2 { font-size: 23px; }
-.turn-copy p { font-size: 13px; line-height: 1.4; color: #dce7d8; margin-top: 4px; overflow-wrap: anywhere; }
+#turn-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px .65em; margin-top: 8px; font: 21px/1.3 var(--serif); font-variant-numeric: lining-nums; }
+#turn-values span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#turn-values math { math-style: normal; }
+#turn-values > span:has(math) { overflow-x: auto; padding-block: 3px; }
+.turn-copy p { font-size: 14px; line-height: 1.4; color: #dce7d8; margin-top: 4px; overflow-wrap: anywhere; }
 .turn-action { border-color: #a1b59d; background: transparent; color: #f8faef; padding: 7px 12px; }
 .turn-action:hover:enabled { border-color: #e1ead7; background: #315d4f; }
 .turn-action:focus-visible { outline-color: #edc975; }

@@ -175,6 +175,7 @@
     const k = game.moves.length, choices = el("choices");
     choices.replaceChildren();
     el("ideal-result").hidden = true;
+    el("turn-values").hidden = true;
     if (placing) {
       displayTurn("Place the seed", "Click the plot to set both lattice coordinates, then choose Apply.", "Cancel pick");
     } else if (edit) {
@@ -197,10 +198,16 @@
       setNotation(el("ideal-result"), "I₀ = " + pair(game.a, game.b) + " = " + idealResult());
     } else {
       const status = state.restricted ? "Choose a disk center" : "Explore general inversions";
-      const current = zName(k) + " = " + fmt(game.point) + "   ·   N(b" + M.sub(k) + ") = " + norm(game.currentB);
+      const values = el("turn-values");
+      values.hidden = false;
+      values.replaceChildren();
+      const point = document.createElement("span");
+      setNotation(point, zName(k) + " = " + fmt(game.point) + ",");
+      values.append(point);
+      appendText(values, "turn-norm", "N(b" + M.sub(k) + ") = " + norm(game.currentB));
       const instruction = !state.restricted ? "Choose any center." :
         state.highlight ? "Click a marked center." : "Choose a disk containing the point.";
-      displayTurn(status, current + "   ·   " + instruction, "Enter center");
+      displayTurn(status, instruction, "Enter center");
       // Sort spatially, without giving away the smallest remainder.
       const coords = c => M.cartesian(game.field, c);
       const centers = [...game.available].sort((a, b) => coords(a).x - coords(b).x || coords(b).y - coords(a).y);
