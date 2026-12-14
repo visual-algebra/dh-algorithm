@@ -416,9 +416,9 @@ class DHPlot {
         if (!this.state.highlight && !hint) continue;
         const p = this.screen(c, box);
         if (!this.within(p, box, 12)) continue;
-        const radius = Math.max(4, Math.min(7, .26 * box.scale / Number(c.d)));
+        const radius = Math.max(3, Math.min(5, .21 * box.scale / Number(c.d)));
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius + 3, 0, 2 * Math.PI);
+        ctx.arc(p.x, p.y, radius + 2.5, 0, 2 * Math.PI);
         ctx.fillStyle = hint ? "#ffdc83" : "#fffef9";
         ctx.fill();
         ctx.lineWidth = hint ? 2.5 : 1.6;
