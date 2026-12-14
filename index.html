@@ -7,6 +7,7 @@
   <title>Dedekind–Hasse algorithm · Visual Algebra</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="math.js"></script>
+  <script defer src="geometry.js"></script>
   <script defer src="plot.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -60,6 +61,16 @@
             </div>
             <span id="plot-help">Drag to pan · Scroll or pinch to zoom</span>
           </div>
+          <section id="geometry" hidden aria-label="Inversion geometry">
+            <table>
+              <thead><tr><th scope="col">Arrow</th><th scope="col">Length</th><th scope="col">Length / R</th><th scope="col">Angle</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Incoming</th><td>—</td><td>—</td><td>—</td></tr>
+                <tr><th scope="row">Outgoing</th><td>—</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <p id="geometry-product">Hover over a playable disk to compare both arrows.</p>
+          </section>
         </section>
         <section class="turn-card" aria-labelledby="turn-title">
           <div class="turn-copy" aria-live="polite">
@@ -102,7 +113,12 @@
           <div class="play-options">
             <label><input type="checkbox" id="restrict" checked>Only disks containing the point</label>
             <label><input type="checkbox" id="highlight" checked>Highlight available centers</label>
-            <label><input type="checkbox" id="preview" checked>Preview next destination</label>
+          <fieldset class="preview-options">
+            <legend>Preview</legend>
+            <label><input type="radio" name="preview" value="destination" checked>Next destination</label>
+            <label><input type="radio" name="preview" value="geometry">Inversion geometry</label>
+            <label><input type="radio" name="preview" value="none">None</label>
+          </fieldset>
             <label><input type="checkbox" id="hint">Show an optimal move</label>
             <div class="option-pair">
               <label><input type="checkbox" id="fade-moves" checked>Fade previous moves</label>
@@ -182,7 +198,7 @@
       <h3>Read the disks</h3>
       <p>The red disk has center <span class="math">q/p</span> and radius <span class="math">1/p</span>. The blue disk has the same radius and center <span class="math">−s/p</span>. An interior point maps outside the blue disk, an exterior point maps inside, and a boundary point maps to the boundary.</p>
       <p>In the five norm-Euclidean rings, <span class="math">p = 1</span>. For the other rings we use the Minkowski cover with <span class="math">p</span> up to 2, 3, 4 or 7 for <span class="math">m = −19, −43, −67</span> or <span class="math">−163</span>, respectively. A row of centers <span class="math">(u + vω)/p</span> appears when <span class="math">gcd(v,p) = 1</span>.</p>
-      <p><b>Preview next destination</b> draws a purple arrow and the next point when you hover over a playable disk or focus its center button. The bold red circle marks the starting disk and the dashed blue circle marks its paired ending disk. If disks overlap, hover near the center you want. Click a center to play. <b>Show arrows</b> controls arrows for completed inversions.</p>
+      <p><b>Next destination</b> draws a purple arrow and the next point when you hover over a playable disk or focus its center button. The bold red circle marks the starting disk and the dashed blue circle marks its paired ending disk. If disks overlap, hover near the center you want. Click a center to play. <b>Show arrows</b> controls arrows for completed inversions.</p>
       <h3>Explore general inversions</h3>
       <p>Uncheck <b>Only disks containing the point</b> to choose any displayed center other than the current point. You can even continue from a center. A general inversion can preserve or increase the norm, so termination is no longer guaranteed.</p>
       <p>The highlights, optimal move and both minima refer to the displayed cover with strictly decreasing norms. Turn the restriction back on at any point to resume reducing.</p>
