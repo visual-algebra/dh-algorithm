@@ -19,7 +19,7 @@
   function boardState() {
     const restricted = checked("restrict");
     return { game, review, placing, draft: edit?.value ?? null, restricted,
-      fadeMoves: checked("fade-moves"), showArrows: checked("show-arrows"),
+      preview: checked("preview"), fadeMoves: checked("fade-moves"), showArrows: checked("show-arrows"),
       highlight: checked("highlight"), hint: checked("hint") && solutions.get(game.point)?.hint,
       canPlay: !(game.final && restricted) && !placing && !edit && review === null };
   }
@@ -64,6 +64,12 @@
     if (hit.kind === "center") {
       writeCenter(target, centerName(game.moves.length), hit.value);
     } else setNotation(target, hit.label + " = " + fmt(hit.value));
+    const next = el("readout-next");
+    next.hidden = !hit.destination;
+    if (hit.destination) {
+      setNotation(next, zName(game.moves.length + 1) + " = " + fmt(hit.destination) +
+        (hit.offscreen ? " (outside view)" : ""));
+    }
     const note = { inside: "Inside the disk", outside: "Outside the disk", boundary: "On the circle" };
     el("readout-decimal").textContent = hit.kind === "center"
       ? (M.equal(hit.value, game.point) ? "Exact division" : note[hit.where]) +
@@ -161,7 +167,7 @@
   function idealResult() {
     const generator = game.final.nextA;
     const ring = "R₋" + M.sub(-game.field.m);
-    return pair(game.a, game.b) + " = (" + fmt(generator) + ")" +
+    return name("I", game.moves.length + 1) + " = (" + fmt(generator) + ")" +
       (norm(generator) === 1n ? " = " + ring : "");
   }
 
@@ -188,7 +194,7 @@
         count(k) + " · " + (general ? "Minimum with decreasing norms " : "Minimum ") + (minimum ?? "…") + ".",
         !state.restricted ? "Enter center" : k ? "Restart" : "Pick a new seed");
       el("ideal-result").hidden = !checked("show-ideal");
-      setNotation(el("ideal-result"), idealResult());
+      setNotation(el("ideal-result"), "I₀ = " + pair(game.a, game.b) + " = " + idealResult());
     } else {
       const status = state.restricted ? "Choose a disk center" : "Explore general inversions";
       const current = zName(k) + " = " + fmt(game.point) + "   ·   N(b" + M.sub(k) + ") = " + norm(game.currentB);
@@ -277,6 +283,15 @@
       fragment.append(row);
       return row;
     }
+    function showIdeal(row, i, a, b) {
+      if (!ideals) return;
+      const line = document.createElement("span");
+      line.className = "history-line ideal-line";
+      const label = name("I", i);
+      appendText(line, "entry-math", b ? label + " = " + pair(a, b) : idealResult());
+      appendText(line, "norm", "N(" + label + ") = " + game.idealNorm);
+      row.append(line);
+    }
     function showDivision(row, i, move) {
       if (checked("show-q")) {
         const center = document.createElement("span");
@@ -290,16 +305,19 @@
         appendText(row, "entry-division-label", "p" + M.sub(i) + "a" + M.sub(i) + " = q" + M.sub(i) +
           "b" + M.sub(i) + (move.norm ? " − b" + M.sub(i + 1) : ""));
         appendText(row, "entry-math", M.divisionText(game.field, move, output));
-        appendText(row, "entry-math", name("s", i) + " = " + fmt(move.s) + ",  " + name("t", i) + " = " + fmt(move.t));
+        const coefficients = document.createElement("span");
+        coefficients.className = "coefficients";
+        appendText(coefficients, "entry-math", name("s", i) + " = " + fmt(move.s) + ",");
+        appendText(coefficients, "entry-math", name("t", i) + " = " + fmt(move.t));
+        row.append(coefficients);
         appendText(row, "entry-math", name("a", i + 1) + " = " + fmt(move.nextA));
       }
-      if (ideals) appendText(row, "entry-math", move.norm ?
-        "I = " + pair(move.nextA, move.nextB) : idealResult());
+      showIdeal(row, i + 1, move.nextA, move.norm ? move.nextB : null);
     }
     const seed = entry(-1, "Starting point", game.b);
     if (checked("show-z")) appendValue(seed, "z₀", game.seed);
     if (divisions) appendText(seed, "entry-math", "a₀ = " + fmt(game.a) + ",  b₀ = " + fmt(game.b));
-    if (ideals) appendText(seed, "entry-math", "I = " + pair(game.a, game.b));
+    showIdeal(seed, 0, game.a, game.b);
     game.moves.forEach((move, i) => {
       const row = entry(i, "Inversion " + (i + 1), move.nextB);
       if (move.norm >= move.startNorm) {
@@ -394,9 +412,63 @@
     }
   }
 
+  const challengeDialog = el("challenge-dialog");
+  const lengthInput = el("challenge-length");
+  lengthInput.max = String(M.maxChallenge);
+  el("challenge-range").textContent = "Choose a whole number from 1 to " + M.maxChallenge + ".";
+  el("new-challenge").addEventListener("click", () => {
+    el("challenge-description").textContent = "Generate a seed in R₋" + M.sub(-game.field.m) +
+      " whose shortest reducing route takes exactly this many inversions. The final exact division is automatic.";
+    el("challenge-error").textContent = "";
+    challengeDialog.showModal();
+    lengthInput.focus();
+    lengthInput.select();
+  });
+
+  let challengeFrame;
+  function challengeBusy(busy) {
+    el("challenge-start").disabled = lengthInput.disabled = busy;
+    el("challenge-status").textContent = busy ? "Finding a seed…" : "";
+  }
+  challengeDialog.addEventListener("close", () => {
+    cancelAnimationFrame(challengeFrame);
+    challengeBusy(false);
+  });
+  el("challenge-cancel").addEventListener("click", () => challengeDialog.close());
+  el("challenge-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (lengthInput.disabled) return;
+    const search = M.challenge(game.field, lengthInput.valueAsNumber, game.seed);
+    el("challenge-error").textContent = "";
+    challengeBusy(true);
+    function resume() {
+      if (!challengeDialog.open) return;
+      const start = performance.now();
+      try {
+        do {
+          const result = search.next();
+          if (result.done) {
+            challengeDialog.close();
+            resetRun(game.field, result.value);
+            plot.resetView();
+            if (window.matchMedia("(max-width: 750px)").matches) {
+              el("plane").closest(".board").scrollIntoView({ block: "start" });
+            }
+            return;
+          }
+        } while (performance.now() - start < 9);
+        challengeFrame = requestAnimationFrame(resume);
+      } catch (error) {
+        challengeBusy(false);
+        el("challenge-error").textContent = error.message;
+      }
+    }
+    challengeFrame = requestAnimationFrame(resume);
+  });
+
   el("turn-action").addEventListener("click", turnAction);
   el("undo").addEventListener("click", undo);
-  for (const id of ["fade-moves", "show-arrows", "restrict", "highlight", "hint"]) {
+  for (const id of ["fade-moves", "show-arrows", "restrict", "highlight", "hint", "preview"]) {
     el(id).addEventListener("change", refreshBoard);
   }
   el("quotient-form").addEventListener("submit", event => {

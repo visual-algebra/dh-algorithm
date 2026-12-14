@@ -170,6 +170,11 @@ const DHMath = (() => {
       this.seed = seed;
       this.a = element(seed.u, seed.v);
       this.b = element(seed.d);
+      // The index of (a,d) is the gcd of the 2×2 minors of the columns
+      // a, ωa, d, ωd in the integral basis. Since gcd(u,v,d)=1, the
+      // minors involving d or ωd have gcd d. The other minor is N(a).
+      // Each Bézout update is unimodular, so the index stays constant.
+      this.idealNorm = gcd(normNumerator(field, this.a), seed.d);
       this.moves = [];
       this.refresh();
     }
@@ -221,22 +226,34 @@ const DHMath = (() => {
 
   // Breadth-first search counts inversions only. The last, exact division
   // has cost zero. Yield periodically so long custom seeds remain cancellable.
-  function* shortest(f, seed) {
+  function* shortest(f, seed, suffixLength = 0) {
     if (isCenter(f, seed)) return { distance: 0, hint: null };
     const seen = new Set([key(f, seed)]);
     let queue = [{ z: seed, hint: null }], depth = 0, work = 0;
     while (queue.length) {
       depth++;
       const next = [];
-      for (const { z, hint } of queue) {
+      for (const node of queue) {
+        const { z, hint } = node;
         for (const center of choices(f, z)) {
           const { after } = division(f, element(z.u, z.v), element(z.d), center);
           const first = hint ?? center;
-          if (isCenter(f, after)) return { distance: depth, hint: first };
+          if (isCenter(f, after)) {
+            const result = { distance: depth, hint: first };
+            // Every suffix of a shortest route is shortest from its own
+            // start. Only the challenge generator needs the parent links.
+            if (suffixLength && depth >= suffixLength) {
+              let start = node;
+              for (let i = 1; i < suffixLength; i++) start = start.parent;
+              result.suffix = start.z;
+            }
+            return result;
+          }
           const id = key(f, after);
           if (!seen.has(id)) {
             seen.add(id);
-            next.push({ z: element(after.u % after.d, after.v % after.d, after.d), hint: first });
+            next.push({ z: element(after.u % after.d, after.v % after.d, after.d),
+              hint: first, parent: suffixLength ? node : null });
           }
         }
         if (++work % 64 === 0) yield;
@@ -244,6 +261,54 @@ const DHMath = (() => {
       queue = next;
     }
     throw new Error("No route through this cover.");
+  }
+
+  // Keep the opening point close to the origin without changing its
+  // distance. Whole lattice translations preserve the filtered cover.
+  function inPeriod(z) {
+    const { u, v, d } = z;
+    return element(u - d * floorRatio(2n * u + d, 2n * d), v - d * floorRatio(v, d), d);
+  }
+
+  const maxChallenge = 50;
+
+  function* challenge(f, length, previous, random = Math.random) {
+    if (!Number.isInteger(length) || length < 1 || length > maxChallenge) {
+      throw new RangeError("Enter a whole number from 1 to " + maxChallenge + ".");
+    }
+    // Begin with small denominators, then widen the search if the
+    // candidates are too easy. Draw all bits even beyond Number precision.
+    const draw = bits => {
+      let n = 0n;
+      for (let i = 0; i < bits; i += 32) {
+        n = (n << 32n) + BigInt(Math.floor(random() * 2 ** 32));
+      }
+      return n % (1n << BigInt(bits));
+    };
+    let bits = Math.max(2, Math.floor(1.2 * length));
+    const old = previous && inPeriod(previous);
+    let candidate = null;
+    for (let attempt = 0; attempt < 64; attempt++) {
+      yield;
+      const d = (1n << BigInt(bits)) + draw(bits);
+      const z = element(draw(bits + 1) % d, 1n + draw(bits + 1) % (d - 1n), d);
+      const result = yield* shortest(f, z, length);
+      if (result.distance < length) {
+        if (candidate && attempt >= 5) return candidate;
+        bits = Math.min(2 * length + 8, bits + Math.max(1, length - result.distance));
+        continue;
+      }
+      const seed = inPeriod(result.suffix);
+      bits = Math.max(2, bits - (result.distance - length));
+      if (old && equal(seed, old)) continue;
+      // Prefer puzzles with a choice to make on the very first turn.
+      if (attempt < 5 && (seed.v === 0n || choices(f, seed).length < 2)) continue;
+      // Direct hits usually have shorter, easier-to-read coordinates.
+      if (!candidate || seed.d < candidate.d) candidate = seed;
+      if (length > 12 || result.distance === length || attempt >= 5) return candidate;
+    }
+    if (candidate) return candidate;
+    throw new Error("Could not find a fresh seed. Try generating again.");
   }
 
   // Convert only for plotting or an explicitly approximate readout. Even when
@@ -318,7 +383,7 @@ const DHMath = (() => {
   const sub = index => String(index).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
   return { element, parseFraction, parseCoordinates, equal, fieldFor, defaultSeed, subtract,
     multiply, divide, normNumerator, position, isCenter, choices, division, shortest,
-    Game, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
+    Game, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DHMath;

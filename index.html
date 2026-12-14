@@ -48,7 +48,7 @@
           </div>
           <div class="plot-surface">
             <canvas id="plane" tabindex="0" aria-label="Interactive complex plane" aria-describedby="plot-help">Use Enter center to choose a center by its lattice coordinates and denominator.</canvas>
-            <div id="plot-readout" class="plot-readout" hidden><span id="readout-value"></span><small id="readout-decimal"></small></div>
+            <div id="plot-readout" class="plot-readout" hidden><span id="readout-value"></span><span id="readout-next" hidden></span><small id="readout-decimal"></small></div>
           </div>
           <div class="plot-caption">
             <div class="legend" aria-label="Plot legend">
@@ -74,7 +74,10 @@
       </div>
       <aside class="sidebar" aria-label="Game settings and history">
         <section class="panel setup" aria-labelledby="setup-title">
-          <h2 id="setup-title">Game setup</h2>
+          <div class="section-line">
+            <h2 id="setup-title">Game setup</h2>
+            <button id="new-challenge" aria-haspopup="dialog">New challenge</button>
+          </div>
           <div class="field-line"><label for="field">Quadratic field</label>
             <select id="field">
               <option value="-1">m = −1</option><option value="-2">m = −2</option><option value="-3">m = −3</option>
@@ -98,6 +101,7 @@
           <div class="play-options">
             <label><input type="checkbox" id="restrict" checked>Only disks containing the point</label>
             <label><input type="checkbox" id="highlight" checked>Highlight available centers</label>
+            <label><input type="checkbox" id="preview" checked>Preview next destination</label>
             <label><input type="checkbox" id="hint">Show an optimal move</label>
             <div class="option-pair">
               <label><input type="checkbox" id="fade-moves" checked>Fade previous moves</label>
@@ -147,23 +151,44 @@
       <p class="form-message" id="bounds-error" role="status"></p><button class="primary">Apply zoom</button>
     </form>
   </dialog>
+  <dialog id="challenge-dialog" aria-labelledby="challenge-title">
+    <div class="dialog-head"><h2 id="challenge-title">New challenge</h2><button class="close-dialog" aria-label="Close">×</button></div>
+    <form id="challenge-form">
+      <p class="dialog-note" id="challenge-description"></p>
+      <div class="section-line">
+        <label class="group-label" for="challenge-length">Minimum inversions</label>
+        <input id="challenge-length" type="number" min="1" step="1" required value="5" inputmode="numeric" aria-describedby="challenge-range">
+      </div>
+      <p class="seed-detail" id="challenge-range"></p>
+      <p class="form-message" id="challenge-error" role="alert"></p>
+      <div class="challenge-actions">
+        <button type="submit" class="primary" id="challenge-start">Start challenge</button>
+        <button type="button" id="challenge-cancel" class="quiet">Cancel</button>
+        <span id="challenge-status" role="status"></span>
+      </div>
+    </form>
+  </dialog>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="dialog-head"><h2 id="guide-title">How to play</h2><button class="close-dialog" aria-label="Close">×</button></div>
     <div class="guide-copy">
       <p>Choose a disk whose interior contains the current point. Click its center on the plot or use a button beneath it. Each choice inverts the point. Try to reach a disk center in as few inversions as possible.</p>
       <h3>What counts as an inversion?</h3>
       <p>When the point equals a center, the app performs the exact division automatically. The remainder is zero and there is no further inversion. A seed at a center wins with zero inversions.</p>
+      <h3>Choose a challenge</h3>
+      <p>Select a field and choose <b>New challenge</b>. Enter the number of inversions you want the shortest solution to take. The app checks the minimum using only disks that strictly contain the point. You can replay the seed with Restart.</p>
       <h3>Try the opening example</h3>
       <p>In <span class="math">R₋₁₉</span>, select <span class="math">ω/2</span> and then <span class="math">(1 + ω)/2</span>. Watch the norm fall from 36 to 16 to 4, then to zero. Restart and see if you can save an inversion.</p>
       <h3>Read the disks</h3>
       <p>The red disk has center <span class="math">q/p</span> and radius <span class="math">1/p</span>. The blue disk has the same radius and center <span class="math">−s/p</span>. An interior point maps outside the blue disk, an exterior point maps inside, and a boundary point maps to the boundary.</p>
       <p>In the five norm-Euclidean rings, <span class="math">p = 1</span>. For the other rings we use the Minkowski cover with <span class="math">p</span> up to 2, 3, 4 or 7 for <span class="math">m = −19, −43, −67</span> or <span class="math">−163</span>, respectively. A row of centers <span class="math">(u + vω)/p</span> appears when <span class="math">gcd(v,p) = 1</span>.</p>
+      <p><b>Preview next destination</b> draws a purple arrow and the next point when you hover over a playable disk or focus its center button. If disks overlap, hover near the center you want. Click a center to play. <b>Show arrows</b> controls arrows for completed inversions.</p>
       <h3>Explore general inversions</h3>
       <p>Uncheck <b>Only disks containing the point</b> to choose any displayed center other than the current point. You can even continue from a center. A general inversion can preserve or increase the norm, so termination is no longer guaranteed.</p>
       <p>The highlights, optimal move and both minima refer to the displayed cover with strictly decreasing norms. Turn the restriction back on at any point to resume reducing.</p>
       <h3>Follow the algebra</h3>
       <p>We write <span class="math">zₖ = aₖ/bₖ</span> and choose <span class="math">s, t</span> so that <span class="math">sq + tp = 1</span>. The next pair is <span class="math">(saₖ + tbₖ, qbₖ − paₖ)</span>. It generates the same ideal. The history records each denominator norm, including the final zero.</p>
-      <p>Use <b>Generalized divisions</b> for the calculations and <b>Ideal</b> for the generating pairs and final generator. Select a history entry to revisit a move. Undo lets you try a different choice.</p>
+      <p>Use <b>Generalized divisions</b> for the calculations and <b>Ideal</b> for the generating pairs and final generator. Each pair defines the same ideal <span class="math">Iₖ = (aₖ, bₖ)</span>. Its norm <span class="math">N(Iₖ)</span> counts the residue classes modulo that ideal, so it stays constant even as <span class="math">N(bₖ)</span> falls. At the end it equals the norm of the final generator.</p>
+      <p>Select a history entry to revisit a move. Undo lets you try a different choice.</p>
       <h3>Change the seed or view</h3>
       <p>Enter fractions or finite decimals in the basis <span class="math">{1, ω}</span>, or choose <b>Pick on plot</b> and then Apply. The least positive integer clearing both coordinates gives the initial denominator.</p>
       <p>Drag to pan, scroll or pinch to zoom, or set bounds with <b>Zoom</b>. With the plot focused, use the arrow keys, +, −, Home or Enter.</p>

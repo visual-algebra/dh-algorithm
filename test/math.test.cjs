@@ -8,10 +8,7 @@ const halfOmega = e(0n, 1n, 2n);
 const plus = (a, b) => e(a.u + b.u, a.v + b.v);
 const start = f => new Game(f, M.defaultSeed(f));
 function solve(f, z) {
-  const search = M.shortest(f, z);
-  let r;
-  do { r = search.next(); } while (!r.done);
-  return r.value;
+  return finish(M.shortest(f, z));
 }
 
 test("Nine rings and the Minkowski covers, including composite layers", () => {
@@ -172,6 +169,73 @@ test("Small rational seeds agree with exhaustive enumeration in all nine rings",
       assert.equal(total, available.length);
       const { distance } = solve(f,z);
       assert.equal(brute(z,distance), distance);
+    }
+  }
+});
+
+function finish(search) {
+  let r;
+  do { r = search.next(); } while (!r.done);
+  return r.value;
+}
+
+test("The ideal index stays fixed through exploration, reductions and exact division", () => {
+  // In the Gaussian opening the generated ideal is proper, of index 5.
+  assert.equal(start(fieldFor(-1n)).idealNorm, 5n);
+  for (const m of rings) {
+    const f = fieldFor(m);
+    for (const seed of [M.defaultSeed(f), e(0n), e(4n,-3n,11n), e(-3n,2n,7n)]) {
+      const g = new Game(f, seed), index = g.idealNorm;
+      g.play(e(5n,1n), false);
+      while (!g.final) {
+        assert.equal(g.idealNorm, index);
+        g.play(g.available[0]);
+      }
+      assert.equal(M.normNumerator(f,g.final.nextA), index);
+      assert.equal(g.idealNorm, index);
+    }
+  }
+});
+
+test("New challenges have the requested minimum in every ring and do not repeat the seed", () => {
+  let state = 142;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  };
+  for (const m of rings) {
+    const f = fieldFor(m);
+    let previous = M.defaultSeed(f);
+    for (const n of [1, 2, 5, 5, 10, 15]) {
+      const seed = finish(M.challenge(f, n, previous, random));
+      assert.ok(!equal(seed, previous));
+      const g = new Game(f, seed);
+      for (let k = n; k > 0; k--) {
+        const { distance, hint } = solve(f, g.point);
+        assert.equal(distance, k);
+        g.play(hint);
+      }
+      assert.equal(g.final.norm, 0n);
+      previous = seed;
+    }
+  }
+  const f = fieldFor(-19n);
+  const z = finish(M.challenge(f, M.maxChallenge, null, random));
+  assert.equal(solve(f,z).distance, M.maxChallenge);
+  for (const n of [0, -1, 1.5, NaN, Infinity, M.maxChallenge + 1]) {
+    assert.throws(() => finish(M.challenge(f,n)), RangeError);
+  }
+});
+
+test("An inversion preview matches the next move without mutating the run", () => {
+  for (const m of rings) {
+    const f = fieldFor(m), g = start(f);
+    for (const center of [...g.available, e(5n)]) {
+      const preview = M.division(f, g.currentA, g.currentB, center);
+      assert.equal(g.moves.length, 0);
+      assert.deepEqual(g.point, g.seed);
+      assert.deepEqual(g.play(center, false).after, preview.after);
+      g.undo();
     }
   }
 });

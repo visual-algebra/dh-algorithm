@@ -74,6 +74,7 @@ h2 { font-size: 24px; line-height: 1.1; letter-spacing: -.035em; }
 #plane[data-cursor="pick"] { cursor: crosshair; }
 #plane[data-cursor="drag"] { cursor: grabbing; }
 .plot-readout { pointer-events: none; position: absolute; top: 8px; left: 52px; max-width: calc(100% - 72px); padding: 4px 9px; border: 1px solid #c6cdbf; border-radius: 5px; background: #fffef9f2; box-shadow: 0 1px 4px #263a2d0f; overflow-wrap: anywhere; }
+#readout-next { display: block; color: #6630ad; margin-top: 4px; font: 18px/1.2 var(--serif); }
 #readout-value { font: 17px/1.2 var(--serif); }
 #readout-decimal:not(:empty) { display: block; margin-top: 2px; }
 .plot-caption { border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; min-height: 42px; padding: 8px 16px; gap: 5px 12px; color: var(--muted); }
@@ -129,11 +130,20 @@ h2 { font-size: 24px; line-height: 1.1; letter-spacing: -.035em; }
 .history-row + .history-row { border-top: 1px solid #e1e5d9; }
 .history-row[aria-pressed="true"] { background: #f0f4ea; box-shadow: inset 3px 0 #577a5e; }
 .history-row:focus-visible { outline-offset: -3px; }
-.entry-label, .entry-division-label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.entry-math { display: block; font: 17px/1.35 var(--serif); margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
+.entry-label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.entry-math, .entry-division-label { display: block; font: 17px/1.35 var(--serif); margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
 .entry-approx, #readout-decimal { color: var(--muted); font: 11px/1.45 var(--mono); overflow-wrap: anywhere; }
 .entry-approx { display: block; }
-.entry-division-label { margin-top: 5px; }
+.entry-division-label { margin-top: 6px; color: var(--green); }
+.coefficients { display: flex; flex-wrap: wrap; column-gap: .5em; font-size: 17px; }
+.coefficients > span, .ideal-line > span { min-width: 0; }
+.ideal-line .norm { overflow-wrap: anywhere; }
+#new-challenge { font-size: 12px; background: var(--soft); border-color: #b7c7af; color: var(--green); }
+#new-challenge:hover { background: #dfe9d8; }
+#challenge-length { width: 5em; font-size: 16px; }
+.challenge-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.challenge-actions .primary { margin-top: 0; }
+#challenge-status { font-size: 13px; color: var(--muted); }
 dialog { color: var(--ink); background: var(--surface); border: 1px solid #b7c5b4; border-radius: 12px; padding: 21px 23px 23px; width: min(450px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; box-shadow: 0 15px 70px #13281e30; }
 dialog::backdrop { background: #17261d5c; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }

@@ -8,6 +8,12 @@ Reach a disk center in as few inversions as possible. Choose one of the nine ima
 
 For $m=-19$ the seed is $z_0=(-2+3\omega)/6$. Select $\omega/2$ and then $(1+\omega)/2$. The successive norms are $36,16,4,0$. The last division is exact and automatic, so this route takes two inversions. Restart to look for a shorter route.
 
+## New challenge
+
+Choose a field and click **New challenge**. Enter a minimum of 1 to 50 inversions. The game starts with a fresh seed whose shortest reducing route has that exact length. The search can use a suffix of a longer optimal route because a shortcut from any point on that route would shorten the original solution.
+
+**Preview next destination** is on by default. Hover over a playable disk or focus a center button to see a purple arrow, the image point and its coordinates. This leaves the history unchanged. **Show arrows** controls the arrows for past moves independently.
+
 ## Rules and scoring
 
 The five norm-Euclidean rings use unit disks. For $m=-19,-43,-67,-163$ the game uses the Minkowski cover through denominators $2,3,4,7$, respectively. At denominator $p$, the disk of radius $1/p$ centered at $(u+v\omega)/p$ appears if $\gcd(v,p)=1$.
@@ -19,6 +25,8 @@ $$
 $$
 
 This preserves the ideal and strictly decreases the denominator norm. When $z=q/p$ the exact division gives $b'=0$, so $a'$ generates the original ideal. A seed already at a displayed center takes zero inversions.
+
+In the history, $I_k=(a_k,b_k)$ records each generating pair. Its ideal norm $N(I_k)=[R_m:I_k]$ stays constant, even under general inversions. For a seed $(u+v\omega)/d$ in lowest terms the index is $\gcd(N(u+v\omega),d)$. At termination this equals the norm of the final generator.
 
 Uncheck **Only disks containing the point** to try general inversions. Boundary choices leave the norm unchanged and exterior choices increase it. Termination is guaranteed in reducing play. The minima and **Show an optimal move** always refer to reducing moves in the fixed cover, including during exploration.
 
