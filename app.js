@@ -153,7 +153,7 @@
     el("exploring").hidden = state.restricted;
     el("active-key").hidden = !state.canPlay || !state.highlight || !!game.final;
     el("hint-key").hidden = !state.hint || !state.canPlay;
-    el("start-key").hidden = el("end-key").hidden = (review ?? k - 1) < 0;
+    el("start-key").hidden = el("end-key").hidden = (review ?? k - 1) < 0 && !(state.preview && state.canPlay);
     plot.setState(state);
     renderTurn(state);
   }

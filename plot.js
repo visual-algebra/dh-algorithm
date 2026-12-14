@@ -380,12 +380,18 @@ class DHPlot {
       this.disk(moves[i].endCenter, box, "#245eae", null, 1.5, true);
     }
     ctx.globalAlpha = 1;
-    if (active) {
-      this.disk(active.center, box, "#bd433b", "rgba(211,67,58,.10)", 2.2);
-      this.disk(active.endCenter, box, "#255dab", "rgba(44,102,180,.08)", 2.2, true);
-    }
     const hover = this.hover;
-    if (hover?.kind === "center") {
+    if (active) {
+      if (hover?.endCenter && this.state.fadeMoves) ctx.globalAlpha = .27;
+      this.disk(active.center, box, "#bd433b", "rgba(211,67,58,.10)", 2.6);
+      this.disk(active.endCenter, box, "#255dab", "rgba(44,102,180,.08)", 1.9, true);
+      ctx.globalAlpha = 1;
+    }
+    if (hover?.endCenter) {
+      // Draw the thinner dashes last so both outlines survive coincident disks.
+      this.disk(hover.value, box, "#b6332a", "rgba(211,67,58,.16)", 3.2);
+      this.disk(hover.endCenter, box, "#326ab6", "rgba(44,102,180,.09)", 2, true);
+    } else if (hover?.kind === "center") {
       this.disk(hover.value, box, hover.blocked ? "#9e7160" : "#234e3d",
         "rgba(42,89,63,.09)", 2.1, true);
     }
@@ -572,8 +578,10 @@ class DHPlot {
         hit.label === this.hover.label && DHMath.equal(hit.value, this.hover.value))) return;
     const { game, preview, canPlay } = this.state;
     if (preview && canPlay && hit?.kind === "center" && !hit.blocked) {
-      hit.destination = DHMath.division(game.field, game.currentA, game.currentB, hit.value).after;
-      if (hit.destination) {
+      const move = DHMath.division(game.field, game.currentA, game.currentB, hit.value);
+      if (move.after) {
+        hit.destination = move.after;
+        hit.endCenter = move.endCenter;
         const box = this.layout();
         hit.offscreen = !this.within(this.screen(hit.destination, box), box);
       }
