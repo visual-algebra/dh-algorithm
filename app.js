@@ -167,7 +167,7 @@
   function idealResult() {
     const generator = game.final.nextA;
     const ring = "R₋" + M.sub(-game.field.m);
-    return name("I", game.moves.length + 1) + " = (" + fmt(generator) + ")" +
+    return "(" + fmt(generator) + ")" +
       (norm(generator) === 1n ? " = " + ring : "");
   }
 
@@ -195,7 +195,7 @@
         count(k) + " · " + (general ? "Minimum with decreasing norms " : "Minimum ") + (minimum ?? "…") + ".",
         !state.restricted ? "Enter center" : k ? "Restart" : "Pick a new seed");
       el("ideal-result").hidden = !checked("show-ideal");
-      setNotation(el("ideal-result"), "I₀ = " + pair(game.a, game.b) + " = " + idealResult());
+      setNotation(el("ideal-result"), "I = " + pair(game.a, game.b) + " = " + idealResult());
     } else {
       const status = state.restricted ? "Choose a disk center" : "Explore general inversions";
       const values = el("turn-values");
@@ -290,13 +290,12 @@
       fragment.append(row);
       return row;
     }
-    function showIdeal(row, i, a, b) {
+    function showIdeal(row, a, b) {
       if (!ideals) return;
       const line = document.createElement("span");
       line.className = "history-line ideal-line";
-      const label = name("I", i);
-      appendText(line, "entry-math", b ? label + " = " + pair(a, b) : idealResult());
-      appendText(line, "norm", "N(" + label + ") = " + game.idealNorm);
+      appendText(line, "entry-math", "I = " + (b ? pair(a, b) : idealResult()));
+      appendText(line, "norm", "N(I) = " + game.idealNorm);
       row.append(line);
     }
     function showDivision(row, i, move) {
@@ -319,12 +318,12 @@
         row.append(coefficients);
         appendText(row, "entry-math", name("a", i + 1) + " = " + fmt(move.nextA));
       }
-      showIdeal(row, i + 1, move.nextA, move.norm ? move.nextB : null);
+      showIdeal(row, move.nextA, move.norm ? move.nextB : null);
     }
     const seed = entry(-1, "Starting point", game.b);
     if (checked("show-z")) appendValue(seed, "z₀", game.seed);
     if (divisions) appendText(seed, "entry-math", "a₀ = " + fmt(game.a) + ",  b₀ = " + fmt(game.b));
-    showIdeal(seed, 0, game.a, game.b);
+    showIdeal(seed, game.a, game.b);
     game.moves.forEach((move, i) => {
       const row = entry(i, "Inversion " + (i + 1), move.nextB);
       if (move.norm >= move.startNorm) {

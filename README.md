@@ -26,7 +26,7 @@ $$
 
 This preserves the ideal and strictly decreases the denominator norm. When $z=q/p$ the exact division gives $b'=0$, so $a'$ generates the original ideal. A seed already at a displayed center takes zero inversions.
 
-In the history, $I_k=(a_k,b_k)$ records each generating pair. Its ideal norm $N(I_k)=[R_m:I_k]$ stays constant, even under general inversions. For a seed $(u+v\omega)/d$ in lowest terms the index is $\gcd(N(u+v\omega),d)$. At termination this equals the norm of the final generator.
+Each generating pair in the history gives the same ideal $I=(a_k,b_k)$. Its ideal norm $N(I)=[R_m:I]$ stays constant, even under general inversions. For a seed $(u+v\omega)/d$ in lowest terms the index is $\gcd(N(u+v\omega),d)$. At termination this equals the norm of the final generator.
 
 Uncheck **Only disks containing the point** to try general inversions. Boundary choices leave the norm unchanged and exterior choices increase it. Termination is guaranteed in reducing play. The minima and **Show an optimal move** always refer to reducing moves in the fixed cover, including during exploration.
 
